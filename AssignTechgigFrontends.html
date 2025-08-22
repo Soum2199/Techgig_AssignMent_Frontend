@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha512-DxV+EoADOkOygM4IR9yXP8Sb2qwgidEmeqAEmDKIOfPRQZOWbXCzLC6vjbZyy0vPisbH2SyW27+ddLVCN+OMzQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <title>Orientation Tools</title>
+  <style type="text/css" media="all">
+    body{
+    margin: 0;
+  font-family: sans-serif;
+  background: #f0f0f0;
+  color: #333;
+  text-align: center;
+  padding: 20px;
+}
+h2 {
+	color: #AC45C6;
+}
+
+.module {
+  display: none;
+  margin-top: 2em;
+}
+
+.module.visible {
+  display: block;
+}
+
+input, button {
+  padding: 0.6em;
+  margin: 0.5em;
+  font-size: 1rem;
+}
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="alarm" class="module hidden">
+      <h2><i class="fa-solid fa-alarm-clock"></i> Alarm Clock</h2>
+      <input type="time" id="alarmTime">
+      <button onclick="setAlarm()">Set Alarm</button>
+      <p id="alarmStatus"></p>
+    </div>
+
+    <div id="stopwatch" class="module hidden">
+      <h2><i class="fa-solid fa-stopwatch"></i> Stopwatch</h2>
+      <p id="swDisplay">00:00:00</p>
+      <button onclick="startStopwatch()">Start</button>
+      <button onclick="stopStopwatch()">Stop</button>
+      <button onclick="resetStopwatch()">Reset</button>
+    </div>
+
+    <div id="timer" class="module hidden">
+      <h2><i class="fa-solid fa-hourglass-half"></i> Timer</h2>
+      <input type="number" id="timerInput" placeholder="Seconds" />
+      <button onclick="startTimer()">Start Timer</button>
+      <p id="timerDisplay"></p>
+    </div>
+
+    <div id="weather" class="module hidden">
+      <h2><i class="fa-solid fa-cloud-sun"></i> Weather for Daily</h2>
+      <p id="weatherDisplay">Loading...</p>
+    </div>
+  </div>
+
+  <script type="text/javascript" charset="utf-8">
+    function updateOrientation() {
+  const angle = window.screen.orientation.angle;
+  showOnly('');
+
+  if (angle === 0) {
+    showOnly('alarm');
+  } else if (angle === 90) {
+    showOnly('stopwatch');
+  } else if (angle === 180) {
+    showOnly('timer');
+  } else if (angle === 270) {
+    showOnly('weather');
+    getWeather();
+  }
+}
+
+function showOnly(id) {
+  document.querySelectorAll('.module').forEach(el => {
+    el.classList.remove('visible');
+  });
+  if (id) document.getElementById(id).classList.add('visible');
+}
+
+// Alarm Logic
+let alarmTime = null;
+function setAlarm() {
+  const time = document.getElementById('alarmTime').value;
+  if (!time) return;
+  alarmTime = time;
+  document.getElementById('alarmStatus').innerText = `Alarm set for ${time}`;
+}
+
+setInterval(() => {
+  const now = new Date();
+  const nowStr = now.toTimeString().slice(0, 6);
+  if (alarmTime === nowStr) {
+    alert("Alarm ringing now!.");
+    alarmTime = null;
+  }
+}, 1000);
+
+// Stopwatch
+let swInterval, swTime = 0;
+function startStopwatch() {
+  if (swInterval) return;
+  swInterval = setInterval(() => {
+    swTime++;
+    const yup = document.getElementById('swDisplay');
+    yup.innerText = formatTime(swTime);
+  }, 1000);
+}
+function stopStopwatch() {
+  clearInterval(swInterval);
+  swInterval = null;
+}
+function resetStopwatch() {
+  stopStopwatch();
+  swTime = 0;
+  document.getElementById('swDisplay').innerText = '00:00:00';
+}
+function formatTime(t) {
+  const h = String(Math.floor(t / 3600)).padStart(2, '0');
+  const m = String(Math.floor((t % 3600) / 60)).padStart(2, '0');
+  const s = String(t % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+// Timer
+function startTimer() {
+  const seconds = parseInt(document.getElementById('timerInput').value);
+  if (!seconds) return;
+  let remaining = seconds;
+  document.getElementById('timerDisplay').innerText = `${remaining}s`;
+
+  const interval = setInterval(() => {
+    remaining--;
+    document.getElementById('timerDisplay').innerText = `${remaining}s`;
+    if (remaining <= 0) {
+      clearInterval(interval);
+      alert("Now Time's up!.");
+    }
+  }, 1000);
+}
+
+// Weather
+function getWeather() {
+  const apiKey = 'YOUR_OPENWEATHERMAP_API_KEY';
+  fetch(`https://api.openweathermap.org/data/2.5/weather?q=London&appid=${apiKey}&units=metric`)
+    .then(res => res.json())
+    .then(data => {
+      const weather = data.weather[0].main;
+      const temp = data.main.temp;
+      document.getElementById('weatherDisplay').innerText = `${weather}, ${temp}°C`;
+    })
+    .catch(() => {
+      document.getElementById('weatherDisplay').innerText = 'Error loading weather.';
+    });
+}
+
+window.addEventListener('load', updateOrientation);
+window.screen.orientation.addEventListener('change', updateOrientation);
+
+  </script>
+</body>
+</html>
